@@ -6,6 +6,7 @@ import {
   locationTracking,
   notifications,
   agentAccounts,
+  pushSubscriptions,
   type User,
   type UpsertUser,
   type InsertUser,
@@ -21,6 +22,8 @@ import {
   type InsertNotification,
   type AgentAccount,
   type InsertAgentAccount,
+  type PushSubscription,
+  type InsertPushSubscription,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
@@ -64,6 +67,11 @@ export interface IStorage {
   
   // Driver operations
   getAvailableDrivers(): Promise<User[]>;
+  
+  // Push notification operations
+  savePushSubscription(subscription: InsertPushSubscription): Promise<PushSubscription>;
+  deactivatePushSubscription(userId: string, endpoint: string): Promise<void>;
+  getUserPushSubscriptions(userId: string): Promise<PushSubscription[]>;
   
   // Dashboard stats
   getDashboardStats(customerIds: string[], userRole: string): Promise<{
@@ -409,6 +417,65 @@ export class DatabaseStorage implements IStorage {
         eq(users.isActive, true)
       ))
       .orderBy(users.firstName, users.lastName);
+  }
+
+  // Push notification operations
+  async savePushSubscription(subscription: InsertPushSubscription): Promise<PushSubscription> {
+    // Check if subscription already exists
+    const existing = await db
+      .select()
+      .from(pushSubscriptions)
+      .where(
+        and(
+          eq(pushSubscriptions.userId, subscription.userId),
+          eq(pushSubscriptions.endpoint, subscription.endpoint)
+        )
+      );
+
+    if (existing.length > 0) {
+      // Update existing subscription
+      const [updated] = await db
+        .update(pushSubscriptions)
+        .set({
+          ...subscription,
+          isActive: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(pushSubscriptions.id, existing[0].id))
+        .returning();
+      return updated;
+    } else {
+      // Create new subscription
+      const [newSubscription] = await db
+        .insert(pushSubscriptions)
+        .values(subscription)
+        .returning();
+      return newSubscription;
+    }
+  }
+
+  async deactivatePushSubscription(userId: string, endpoint: string): Promise<void> {
+    await db
+      .update(pushSubscriptions)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(
+        and(
+          eq(pushSubscriptions.userId, userId),
+          eq(pushSubscriptions.endpoint, endpoint)
+        )
+      );
+  }
+
+  async getUserPushSubscriptions(userId: string): Promise<PushSubscription[]> {
+    return await db
+      .select()
+      .from(pushSubscriptions)
+      .where(
+        and(
+          eq(pushSubscriptions.userId, userId),
+          eq(pushSubscriptions.isActive, true)
+        )
+      );
   }
 
   // Dashboard stats

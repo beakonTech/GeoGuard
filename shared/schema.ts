@@ -123,6 +123,19 @@ export const agentAccounts = pgTable("agent_accounts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Push notification subscriptions
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   assignedLoads: many(loads, { relationName: "driverLoads" }),
@@ -130,6 +143,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   locationHistory: many(locationTracking),
   notifications: many(notifications),
   agentAccounts: many(agentAccounts),
+  pushSubscriptions: many(pushSubscriptions),
 }));
 
 export const loadsRelations = relations(loads, ({ one, many }) => ({
@@ -163,6 +177,10 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
 export const agentAccountsRelations = relations(agentAccounts, ({ one }) => ({
   agent: one(users, { fields: [agentAccounts.agentId], references: [users.id] }),
   customer: one(customers, { fields: [agentAccounts.customerId], references: [customers.id] }),
+}));
+
+export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one }) => ({
+  user: one(users, { fields: [pushSubscriptions.userId], references: [users.id] }),
 }));
 
 // Insert schemas
@@ -203,6 +221,12 @@ export const insertAgentAccountSchema = createInsertSchema(agentAccounts).omit({
   createdAt: true,
 });
 
+export const insertPushSubscriptionSchema = createInsertSchema(pushSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -219,3 +243,5 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type AgentAccount = typeof agentAccounts.$inferSelect;
 export type InsertAgentAccount = z.infer<typeof insertAgentAccountSchema>;
+export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+export type InsertPushSubscription = z.infer<typeof insertPushSubscriptionSchema>;

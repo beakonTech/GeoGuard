@@ -40,8 +40,10 @@ Preferred communication style: Simple, everyday language.
 - **User Profile Management**: Automatic user creation and profile updates from OIDC claims
 
 ### Real-time Features
+- **Google Maps Integration**: Interactive map visualization with real-time truck locations and custom markers
 - **Location Tracking**: GPS coordinate storage with timestamp and driver association
 - **Periodic Updates**: 15-minute interval updates for location data
+- **Push Notifications**: Browser-based push notifications with service worker support for real-time alerts
 - **Notification System**: Event-driven notifications for load status, delays, incidents, and arrivals
 - **Dashboard Refresh**: Automatic data refresh on the dashboard for real-time monitoring
 
@@ -72,6 +74,16 @@ Preferred communication style: Simple, everyday language.
 
 ### Authentication Provider
 - **Replit OIDC**: OAuth 2.0/OpenID Connect identity provider for user authentication and profile management
+
+### Mapping and Location Services
+- **Google Maps JavaScript API**: Interactive map visualization with custom markers for real-time truck tracking
+- **Google Places API**: Enhanced location search and geocoding capabilities
+- **Browser Geolocation API**: GPS coordinate access for real-time driver location updates
+
+### Notification Services
+- **Web Push API**: Browser-based push notifications with VAPID authentication
+- **Service Worker**: Background script for handling push notifications and offline capabilities
+- **Notification API**: Native browser notification display and interaction handling
 
 ### Development Tools
 - **Replit Development Environment**: Cloud-based IDE with integrated deployment and runtime error handling

@@ -2,8 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertLoadSchema, insertLocationTrackingSchema, insertNotificationSchema, insertPlantSchema, insertCustomerSchema } from "@shared/schema";
+import { insertLoadSchema, insertLocationTrackingSchema, insertNotificationSchema, insertPlantSchema, insertCustomerSchema, insertPushSubscriptionSchema } from "@shared/schema";
 import { z } from "zod";
+import { PushNotificationService } from "./push-notifications";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -316,6 +317,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching dashboard stats:", error);
       res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Push notification routes
+  app.post('/api/push/subscribe', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { subscription, userAgent } = req.body;
+      
+      const subscriptionData = insertPushSubscriptionSchema.parse({
+        userId,
+        endpoint: subscription.endpoint,
+        p256dh: subscription.keys.p256dh,
+        auth: subscription.keys.auth,
+        userAgent,
+      });
+      
+      const savedSubscription = await storage.savePushSubscription(subscriptionData);
+      res.json({ success: true, subscription: savedSubscription });
+    } catch (error) {
+      console.error("Error subscribing to push notifications:", error);
+      res.status(500).json({ message: "Failed to subscribe to push notifications" });
+    }
+  });
+
+  app.post('/api/push/unsubscribe', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { endpoint } = req.body;
+      
+      await storage.deactivatePushSubscription(userId, endpoint);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error unsubscribing from push notifications:", error);
+      res.status(500).json({ message: "Failed to unsubscribe from push notifications" });
+    }
+  });
+
+  app.post('/api/push/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      await PushNotificationService.sendNotificationToUser(userId, {
+        title: 'FleetTracker Test',
+        body: 'Push notifications are working correctly!',
+        icon: '/icons/truck-icon.png',
+        data: {
+          type: 'test',
+          timestamp: new Date().toISOString(),
+        },
+      });
+      
+      res.json({ success: true, message: 'Test notification sent' });
+    } catch (error) {
+      console.error("Error sending test notification:", error);
+      res.status(500).json({ message: "Failed to send test notification" });
     }
   });
 

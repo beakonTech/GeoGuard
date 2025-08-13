@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Truck, Clock } from "lucide-react";
+import { GoogleMaps } from "./google-maps";
+import type { LocationTracking } from "@shared/schema";
 
 interface MapViewProps {
   selectedAccounts: string[];
@@ -73,63 +75,20 @@ export default function MapView({ selectedAccounts }: MapViewProps) {
       </CardHeader>
       
       <CardContent className="p-0">
-        {/* Map Container */}
-        <div className="h-96 bg-gradient-to-br from-blue-50 to-blue-100 relative flex items-center justify-center">
+        {/* Google Maps Integration */}
+        <div className="h-96">
           {isLoading ? (
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading truck locations...</p>
+            <div className="h-full flex items-center justify-center bg-gray-100">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+                <p className="text-gray-600">Loading truck locations...</p>
+              </div>
             </div>
           ) : (
-            <>
-              <div className="text-center">
-                <MapPin className="text-6xl text-primary-300 mb-4 mx-auto" />
-                <p className="text-gray-600 mb-2">Interactive Map View</p>
-                <p className="text-sm text-gray-500">Real-time truck locations with 15-minute updates</p>
-                <p className="text-sm text-primary-600 mt-2 font-medium">
-                  {locations.length} active trucks
-                </p>
-              </div>
-              
-              {/* Simulated truck markers positioned around the map */}
-              {locations.slice(0, 3).map((location: LocationData, index) => {
-                const positions = [
-                  { top: '20%', left: '15%' },
-                  { top: '30%', right: '20%' },
-                  { bottom: '25%', left: '25%' },
-                ];
-                const position = positions[index] || positions[0];
-                
-                return (
-                  <div
-                    key={location.id}
-                    className="absolute flex items-center space-x-2 group cursor-pointer"
-                    style={position}
-                  >
-                    <div className={`${getStatusColor(location.load?.status || '')} text-white px-3 py-1 rounded-full text-xs font-medium shadow-lg flex items-center space-x-1`}>
-                      <Truck size={12} />
-                      <span>{location.load?.loadNumber || `${location.driver.firstName} ${location.driver.lastName}`}</span>
-                    </div>
-                    
-                    {/* Tooltip */}
-                    <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 bg-black text-white text-xs rounded py-2 px-3 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                      <div className="font-medium">{location.driver.firstName} {location.driver.lastName}</div>
-                      {location.load && (
-                        <>
-                          <div>Load: {location.load.loadNumber}</div>
-                          <div>To: {location.load.destination.name}</div>
-                          <div className="flex items-center space-x-1">
-                            <Clock size={10} />
-                            <span>{formatTimeAgo(location.timestamp)}</span>
-                          </div>
-                        </>
-                      )}
-                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-black"></div>
-                    </div>
-                  </div>
-                );
-              })}
-            </>
+            <GoogleMaps 
+              locations={locations as LocationTracking[]}
+              className="w-full h-full rounded-lg"
+            />
           )}
         </div>
         

@@ -17,6 +17,7 @@ import {
   CheckCircle,
   Clock
 } from "lucide-react";
+import { NotificationSettings } from "./notification-settings";
 
 export default function MobileDriverInterface() {
   const { user } = useAuth();
@@ -372,6 +373,11 @@ export default function MobileDriverInterface() {
               </p>
             )}
           </div>
+        </div>
+
+        {/* Notification Settings */}
+        <div className="mt-6">
+          <NotificationSettings />
         </div>
       </div>
     </div>
